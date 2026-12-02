@@ -69,6 +69,30 @@ int selfTest(bool testIntegration){
             require(trajectory(150,128,.5,dpi),"DPI-normalized deliberate shake failed");
             require(!trajectory(70,128,.5,dpi),"DPI-normalized small motion triggered");
         }
+        auto acrossScreens=[&](bool vertical,LONG seam,double secondScale,int amplitude){
+            GestureCoordinates coordinates;
+            ShakeDetector gesture;
+            Animation enlarged;
+            bool detected=false;
+            for(int t=0;t<=1008;t+=16){
+                LONG axis=seam+std::lround(amplitude*std::sin(t*2*pi/128));
+                POINT physical=vertical?POINT{300,axis}:POINT{axis,300};
+                auto position=coordinates.add(physical,axis<seam?1.:secondScale);
+                enlarged.motion(t,position.x,position.y,Settings::DefaultHoldSeconds);
+                if(gesture.add(t,position.x,position.y,Settings::DefaultSensitivity)){
+                    detected=true;
+                    enlarged.trigger(t,8);
+                    gesture.reset();
+                }
+                if(t>=576&&detected)require(enlarged.active(t)&&enlarged.value(t)>1.5,
+                    "Crossing a screen boundary interrupted the enlargement");
+            }
+            return detected;
+        };
+        require(acrossScreens(false,1920,1.,150),"Shake across equal-DPI screens did not trigger");
+        require(acrossScreens(false,1920,1.5,150),"Shake across different-DPI screens did not trigger");
+        require(acrossScreens(true,-1080,2.,150),"Shake across vertically stacked screens did not trigger");
+        require(!acrossScreens(false,1920,1.5,3),"Small adjustments at a DPI boundary triggered enlargement");
         // Four reversals in a short burst are insufficient; require five.
         detector.reset();triggered=false;
         for(int i=0;i<=20;i++){int stroke=i/4,phase=i%4;double x=stroke%2?300-phase*75:phase*75;triggered|=detector.add(i*16,x,100,2);}

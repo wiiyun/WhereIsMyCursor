@@ -26,6 +26,7 @@ public:
     NOTIFYICONDATAW tray{};bool enabled=true,quitting=false,precise=false,blocked=false,reportedError=false;
     bool initializingSettings=false,updatingNumeric=false,settingsDirty=false;std::wstring settingsOverride;
     HMONITOR pointerMonitor=nullptr;double gestureScale=1;
+    GestureCoordinates gestureCoordinates;
     u64 lastGuard=0;UINT taskbarMessage=0,dpi=96;HFONT font=nullptr;std::vector<ControlRect> controls;
     bool chinese;
     const wchar_t* tr(const wchar_t* zh,const wchar_t* en)const{return uiText(chinese,zh,en);}
@@ -38,7 +39,7 @@ public:
     ~App(){stop();if(settingsDirty){try{settings.save(settingsOverride);}catch(...){}}if(settingsWindow)DestroyWindow(settingsWindow);if(font)DeleteObject(font);Shell_NotifyIconW(NIM_DELETE,&tray);if(main)DestroyWindow(main);}
     void addTray(){Shell_NotifyIconW(NIM_ADD,&tray);}
     void timing(bool active){if(precise==active)return;if(active)precise=timeBeginPeriod(1)==TIMERR_NOERROR;else{timeEndPeriod(1);precise=false;}}
-    void stop(){animation.reset();detector.reset();visibility.restore();overlay.hide();timing(false);}
+    void stop(){animation.reset();detector.reset();gestureCoordinates.reset();visibility.restore();overlay.hide();timing(false);}
     void tick(u64 now){
         if(!enabled){stop();return;}CURSORINFO cursor{sizeof(cursor)};if(!GetCursorInfo(&cursor)||cursor.flags!=CURSOR_SHOWING){stop();return;}
         if(now-lastGuard>=80){blocked=shouldBlock(settings);lastGuard=now;}if(blocked){stop();return;}
@@ -46,13 +47,14 @@ public:
         if(monitor!=pointerMonitor){
             pointerMonitor=monitor;
             // The tray owner is hidden. Moving it gives us this monitor's DPI
-            // through the per-monitor-aware GetDpiForWindow API, without capture
-            // or a new helper window. Reset at screen boundaries to avoid jumps.
+            // through the per-monitor-aware GetDpiForWindow API. The gesture
+            // coordinates below remain continuous across monitor boundaries.
             SetWindowPos(main,nullptr,cursor.ptScreenPos.x,cursor.ptScreenPos.y,1,1,SWP_NOZORDER|SWP_NOACTIVATE);
-            UINT actualDpi=GetDpiForWindow(main);gestureScale=std::max(1.,double(actualDpi?actualDpi:96)/96.);detector.reset();animation.reset();
+            UINT actualDpi=GetDpiForWindow(main);gestureScale=std::max(1.,double(actualDpi)/96.);
         }
-        animation.motion(now,cursor.ptScreenPos.x/gestureScale,cursor.ptScreenPos.y/gestureScale,settings.holdSeconds);
-        if(detector.add(now,cursor.ptScreenPos.x/gestureScale,cursor.ptScreenPos.y/gestureScale,settings.sensitivity)){animation.trigger(now,settings.scale);detector.reset();}
+        auto position=gestureCoordinates.add(cursor.ptScreenPos,gestureScale);
+        animation.motion(now,position.x,position.y,settings.holdSeconds);
+        if(detector.add(now,position.x,position.y,settings.sensitivity)){animation.trigger(now,settings.scale);detector.reset();}
         if(!animation.active(now)){visibility.restore();overlay.hide();timing(false);return;}
         timing(true);
         try{overlay.render(cursor,animation.value(now),now);if(overlay.visible())visibility.hide();else visibility.restore();}
@@ -129,7 +131,7 @@ static LRESULT CALLBACK mainProc(HWND window,UINT message,WPARAM wp,LPARAM lp){
         if(message==trayMessage){if(lp==WM_LBUTTONDBLCLK)app->openSettings();else if(lp==WM_RBUTTONUP||lp==WM_CONTEXTMENU)app->menu();return 0;}
         if(message==WM_COMMAND){switch(LOWORD(wp)){case idEnable:app->enabled=!app->enabled;app->stop();break;case idSettings:app->openSettings();break;case idQuit:PostMessageW(window,WM_CLOSE,0,0);break;}return 0;}
         if(message==WM_CLOSE){app->stop();app->quitting=true;PostQuitMessage(0);return 0;}
-        if(message==WM_DISPLAYCHANGE||message==WM_SETTINGCHANGE){app->pointerMonitor=nullptr;return 0;}
+        if(message==WM_DISPLAYCHANGE||message==WM_SETTINGCHANGE){app->pointerMonitor=nullptr;app->stop();return 0;}
         if(message==WM_QUERYENDSESSION){app->stop();return TRUE;}
     }catch(const std::exception& ex){auto s=errorText(ex);MessageBoxW(window,s.c_str(),L"WhereIsMyCursor",MB_OK|MB_ICONERROR);}
     return DefWindowProcW(window,message,wp,lp);

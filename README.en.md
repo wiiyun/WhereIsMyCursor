@@ -1,6 +1,6 @@
 # WhereIsMyCursor（我的鼠标在哪里）
 
-**v0.1.0 · Public preview** · [中文](README.md)
+**v0.1.1 · Public preview** · [中文](README.md)
 
 Shake your mouse to find your cursor. It enlarges while shaking, holds briefly, then shrinks smoothly.
 
@@ -16,7 +16,7 @@ Shake your mouse to find your cursor. It enlarges while shaking, holds briefly, 
 
 Requires **Windows 10 2004 or later, or Windows 11 (x64)**. No extra runtime installation needed.
 
-1. Download `WhereIsMyCursor-v0.1.0-win-x64.zip` from [Download](https://github.com/wiiyun/WhereIsMyCursor/releases/tag/v0.1.0).
+1. Download [WhereIsMyCursor-v0.1.1-win-x64.zip](https://github.com/wiiyun/WhereIsMyCursor/releases/download/v0.1.1/WhereIsMyCursor-v0.1.1-win-x64.zip).
 2. Extract the entire archive and run `WhereIsMyCursor.exe`.
 3. Shake your mouse quickly back and forth.
 

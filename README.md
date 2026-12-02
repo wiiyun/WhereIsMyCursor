@@ -1,6 +1,6 @@
 # WhereIsMyCursor（我的鼠标在哪里）
 
-**v0.1.0 · 公开测试版** · [English](README.en.md)
+**v0.1.1 · 公开测试版** · [English](README.en.md)
 
 晃动鼠标，快速找到指针。停止晃动后，指针短暂停留并平滑缩回。
 
@@ -16,7 +16,7 @@
 
 适用于 **Windows 10 2004 及以上版本、Windows 11（x64）**，无需安装额外运行库。
 
-1. 从 [下载](https://github.com/wiiyun/WhereIsMyCursor/releases/tag/v0.1.0) 下载 `WhereIsMyCursor-v0.1.0-win-x64.zip`。
+1. 下载 [WhereIsMyCursor-v0.1.1-win-x64.zip](https://github.com/wiiyun/WhereIsMyCursor/releases/download/v0.1.1/WhereIsMyCursor-v0.1.1-win-x64.zip)。
 2. 完整解压，运行 `WhereIsMyCursor.exe`。
 3. 快速来回晃动鼠标即可放大指针。
 

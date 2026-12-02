@@ -43,7 +43,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Package.ps1
 
 推送源码后，在仓库的 Releases 中创建版本，选择相应提交并填写版本号和更新说明。上传便携运行包及校验值文件；源码已在仓库中，GitHub 还会自动提供对应版本的源码下载。
 
-发布说明应写明 Windows x64、最低系统版本、主程序与守护程序需保留在同一文件夹。版本号应与 `VERSION` 中的文件和产品版本同步；当前二进制版本为 `0.1.0`。
+发布说明应写明 Windows x64、最低系统版本、主程序与守护程序需保留在同一文件夹。发布标签和 EXE 版本均以 `VERSION` 为准。
 
 运行包没有代码签名；不要在发布说明中声称已经签名。
 
@@ -52,7 +52,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Package.ps1
 Edit the root `VERSION` file (major.minor.patch), update README version labels and
 `CHANGELOG.md`, then rebuild and package. Both EXEs use the same product version;
 Windows numeric versions add a trailing zero. Settings title and tray tooltip show
-the version. Current release assets are `WhereIsMyCursor-v0.1.0-win-x64.zip` and
-`WhereIsMyCursor-v0.1.0-source.zip`. Stable unversioned aliases are generated for
-local compatibility. Publish the versioned files and tag the commit `v0.1.0`.
+the version. Release assets are named `WhereIsMyCursor-v<version>-win-x64.zip`
+and `WhereIsMyCursor-v<version>-source.zip`. Stable unversioned names are also
+generated for local use. Publish the versioned files and tag the commit `v<version>`.
 Packaging rejects binaries whose product version differs from VERSION.

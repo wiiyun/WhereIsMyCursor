@@ -35,6 +35,29 @@ std::wstring settingsPath();
 bool startupEnabled();
 void setStartup(bool enabled);
 struct Sample{u64 time;double x,y;};
+struct GesturePosition{double x=0,y=0;};
+class GestureCoordinates {
+    bool sampled=false;
+    POINT previous{};
+    double previousUnitsPerPixel=1;
+    GesturePosition position{};
+public:
+    void reset(){sampled=false;position={};}
+    GesturePosition add(POINT physical, double dpiScale){
+        const double unitsPerPixel=1/dpiScale;
+        if(sampled){
+            // Approximate a crossing segment using the scale at both ends.
+            // Accumulating deltas preserves direction even when the DPI changes.
+            const double unitsPerStep=(previousUnitsPerPixel+unitsPerPixel)*.5;
+            position.x+=(double(physical.x)-previous.x)*unitsPerStep;
+            position.y+=(double(physical.y)-previous.y)*unitsPerStep;
+        }
+        previous=physical;
+        previousUnitsPerPixel=unitsPerPixel;
+        sampled=true;
+        return position;
+    }
+};
 class ShakeDetector {
     std::deque<Sample> points;
     double lastX=0,lastY=0;bool previous=false;
