@@ -4,6 +4,8 @@
 
 ## 设置
 
+按住鼠标左键、右键、中键或两个标准侧键中的任意一个时，指针恢复原大小，晃动放大暂停。松开所有按键后，只有新的晃动才会触发放大。
+
 | 项目 | 默认值 / 行为 |
 | --- | --- |
 | 最大放大倍数 | 8 倍，范围 2–20；是动画的放大上限 |
@@ -29,6 +31,8 @@
 
 
 ## Settings
+
+Holding the left, right, middle or either side button restores the cursor to its normal size and pauses shake detection. After you release all buttons, only a new shake can trigger enlargement.
 
 | Setting | Default / behavior |
 | --- | --- |

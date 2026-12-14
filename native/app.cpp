@@ -19,6 +19,13 @@ static LRESULT CALLBACK sliderProc(HWND window,UINT message,WPARAM wp,LPARAM lp,
 static std::wstring text(HWND window){int count=GetWindowTextLengthW(window);std::wstring s(count+1,0);GetWindowTextW(window,s.data(),count+1);s.resize(count);return s;}
 static std::wstring errorText(const std::exception& ex){std::string s=ex.what();int n=MultiByteToWideChar(CP_UTF8,0,s.data(),int(s.size()),nullptr,0);std::wstring result(n,0);MultiByteToWideChar(CP_UTF8,0,s.data(),int(s.size()),result.data(),n);return result;}
 struct ControlRect{HWND window;int x,y,w,h;};
+template<class KeyState>
+static bool mouseButtonDown(KeyState keyState){
+    // Only the high bit means held. The low bit can outlive a completed click.
+    for(int key:{VK_LBUTTON,VK_RBUTTON,VK_MBUTTON,VK_XBUTTON1,VK_XBUTTON2})
+        if(keyState(key)&0x8000)return true;
+    return false;
+}
 class App {
 public:
     HINSTANCE instance;HWND main=nullptr,settingsWindow=nullptr;Settings settings;
@@ -40,8 +47,10 @@ public:
     void addTray(){Shell_NotifyIconW(NIM_ADD,&tray);}
     void timing(bool active){if(precise==active)return;if(active)precise=timeBeginPeriod(1)==TIMERR_NOERROR;else{timeEndPeriod(1);precise=false;}}
     void stop(){animation.reset();detector.reset();gestureCoordinates.reset();visibility.restore();overlay.hide();timing(false);}
-    void tick(u64 now){
-        if(!enabled){stop();return;}CURSORINFO cursor{sizeof(cursor)};if(!GetCursorInfo(&cursor)||cursor.flags!=CURSOR_SHOWING){stop();return;}
+    void tick(u64 now,bool buttonDown){
+        // Discard the entire gesture so a drag cannot trigger on release.
+        if(!enabled||buttonDown){stop();return;}
+        CURSORINFO cursor{sizeof(cursor)};if(!GetCursorInfo(&cursor)||cursor.flags!=CURSOR_SHOWING){stop();return;}
         if(now-lastGuard>=80){blocked=shouldBlock(settings);lastGuard=now;}if(blocked){stop();return;}
         HMONITOR monitor=MonitorFromPoint(cursor.ptScreenPos,MONITOR_DEFAULTTONEAREST);
         if(monitor!=pointerMonitor){
@@ -162,11 +171,43 @@ static LRESULT CALLBACK settingsProc(HWND window,UINT message,WPARAM wp,LPARAM l
     }
     return DefWindowProcW(window,message,wp,lp);
 }
+static void mouseButtonTest(App& app){
+    require(!mouseButtonDown([](int){return 1;}),"A released click still blocked enlargement");
+    for(int key:{VK_LBUTTON,VK_RBUTTON,VK_MBUTTON,VK_XBUTTON1,VK_XBUTTON2}){
+        bool held=mouseButtonDown([key](int vk){return vk==key?0x8000:0;});
+        require(held,"Held mouse button was ignored");
+        // Interrupt a gesture just before its fifth reversal.
+        auto shake=[&](int i){
+            int x=(i/4)%2?300-(i%4)*75:(i%4)*75;
+            return app.detector.add(i*16,x,100,2);
+        };
+        for(int i=0;i<=20;i++)shake(i);
+        app.animation.trigger(320,8);
+        CURSORINFO cursor{sizeof(cursor),CURSOR_SHOWING,LoadCursorW(nullptr,IDC_ARROW),{100,100}};
+        for(int i=0;i<50&&!app.overlay.visible();++i){
+            app.overlay.render(cursor,2,GetTickCount64());
+            if(!app.overlay.visible())Sleep(4);
+        }
+        require(app.overlay.visible(),"Could not show test cursor before button press");
+        app.gestureCoordinates.add({100,100},1);
+        app.tick(324,held);
+        require(!app.animation.active(324)&&!app.overlay.visible(),"Button press did not cancel enlargement");
+        auto origin=app.gestureCoordinates.add({900,300},1);
+        require(origin.x==0&&origin.y==0,"Drag distance leaked into the next gesture");
+        for(int i=21;i<=24;i++)require(!shake(i),"Shake history survived a button press");
+        bool resumed=false;
+        for(int i=25;i<=52;i++)resumed|=shake(i);
+        require(resumed,"Fresh shake failed after releasing a mouse button");
+        app.stop();
+    }
+}
 void uiTest(HINSTANCE instance){
     require(chineseUI(0x0804)&&chineseUI(0x0404)&&chineseUI(0x0c04)&&!chineseUI(0x0409)&&!chineseUI(0x0411)&&!chineseUI(0x0407),"System UI language fallback failed");
     INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_BAR_CLASSES};InitCommonControlsEx(&controls);
     for(LANGID language:{LANGID(0x0804),LANGID(0x0409)}){
-    App app(instance,language);app.settingsOverride=exePath()+L".ui-test.json";app.openSettings();
+    App app(instance,language);app.settingsOverride=exePath()+L".ui-test.json";
+    mouseButtonTest(app);
+    app.openSettings();
     require(GetDlgItem(app.settingsWindow,scaleSlider)&&GetDlgItem(app.settingsWindow,sensSlider),"Native sliders missing");
     for(int id:{scaleSlider,sensSlider,holdSlider}){
         HWND slider=GetDlgItem(app.settingsWindow,id);SendMessageW(slider,TBM_SETPOS,TRUE,20);
@@ -230,7 +271,10 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int){
                     if(app.settingsWindow&&IsDialogMessageW(app.settingsWindow,&message))continue;
                     TranslateMessage(&message);DispatchMessageW(&message);
                 }
-                if(app.quitting)break;u64 now=GetTickCount64();if(now>=next){app.tick(now);next=now+(app.animation.active(now)?4:16);}
+                if(app.quitting)break;u64 now=GetTickCount64();if(now>=next){
+                    app.tick(now,mouseButtonDown(GetAsyncKeyState));
+                    next=now+(app.animation.active(now)?4:16);
+                }
                 now=GetTickCount64();DWORD timeout=next>now?DWORD(next-now):0;MsgWaitForMultipleObjectsEx(0,nullptr,timeout,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
             }
         }
