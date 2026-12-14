@@ -1,6 +1,6 @@
 # WhereIsMyCursor（我的鼠标在哪里）
 
-**v0.1.2 · 公开测试版** · [English](README.en.md)
+**v0.1.2 Beta** · [English](README.en.md)
 
 晃动鼠标，快速找到指针。停止晃动后，指针短暂停留并平滑缩回。
 

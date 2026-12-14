@@ -1,6 +1,6 @@
 # WhereIsMyCursor（我的鼠标在哪里）
 
-**v0.1.2 · Public preview** · [中文](README.md)
+**v0.1.2 Beta** · [中文](README.md)
 
 Shake your mouse to find your cursor. It enlarges while shaking, holds briefly, then shrinks smoothly.
 
